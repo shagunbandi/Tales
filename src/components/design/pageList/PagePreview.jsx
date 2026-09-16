@@ -15,7 +15,7 @@ import { getCurrentLayoutInfo } from "../../../utils/layoutCycling.js";
 import FullCoverImage from "./FullCoverImage.jsx";
 import LayoutSelectionModal from "./LayoutSelectionModal.jsx";
 
-const PagePreview = ({
+const PagePreview = React.memo(({
   page,
   pageIndex,
   pages,
@@ -498,9 +498,9 @@ const PagePreview = ({
       )}
     </div>
   );
-};
+});
 
-const PageImage = ({
+const PageImage = React.memo(({
   image,
   pageId,
   pageIndex,
@@ -656,6 +656,6 @@ const PageImage = ({
       )}
     </div>
   );
-};
+});
 
 export default PagePreview;

@@ -77,82 +77,56 @@ export const useImageManagement = (settings = null) => {
   useEffect(() => {
     const currentBorderWidth = settings?.pageBorderWidth || 0;
     const isFullCover = settings?.designStyle === "full_cover";
-    
-    if (isInitialized && isFullCover && currentBorderWidth !== previousBorderWidth) {
-      setPreviousBorderWidth(currentBorderWidth);
-      
-      // Re-arrange all pages with images (only those with borders enabled)
-      if (pages.length > 0) {
-        setPages((currentPages) => {
-          // Process each page asynchronously
-          currentPages.forEach(async (page) => {
-            if (page.images.length === 0) return;
-            // Only re-arrange if borders are enabled for this page
-            if (page.enablePageBorder === false) return;
-            
-            try {
-              const { width: previewWidth, height: previewHeight } = getPreviewDimensions(settings);
-              const rearranged = await arrangeImages(
-                page.images,
-                previewWidth,
-                previewHeight,
-                settings
-              );
-              
-              setPages((p) =>
-                p.map((pg) =>
-                  pg.id === page.id ? { ...pg, images: rearranged } : pg
-                )
-              );
-            } catch (error) {
-              // Failed to re-arrange page
-            }
-          });
-          
-          return currentPages;
-        });
+
+    if (!isInitialized || !isFullCover || currentBorderWidth === previousBorderWidth) return;
+
+    setPreviousBorderWidth(currentBorderWidth);
+    if (pages.length === 0) return;
+
+    const { width: previewWidth, height: previewHeight } = getPreviewDimensions(settings);
+
+    Promise.all(
+      pages
+        .filter((page) => page.images.length > 0 && page.enablePageBorder !== false)
+        .map((page) =>
+          arrangeImages(page.images, previewWidth, previewHeight, settings)
+            .then((rearranged) => ({ id: page.id, images: rearranged }))
+            .catch(() => null),
+        ),
+    ).then((results) => {
+      const updates = new Map(results.filter(Boolean).map((r) => [r.id, r.images]));
+      if (updates.size > 0) {
+        setPages((prev) => prev.map((pg) => (updates.has(pg.id) ? { ...pg, images: updates.get(pg.id) } : pg)));
       }
-    }
-  }, [settings?.pageBorderWidth, settings?.designStyle, previousBorderWidth, isInitialized, pages.length, pages]);
+    });
+  }, [settings?.pageBorderWidth, settings?.designStyle, previousBorderWidth, isInitialized, pages.length]);
 
   // Auto re-arrange when orientation changes (landscape/portrait)
   useEffect(() => {
     const currentOrientation = settings?.orientation || "landscape";
-    
-    if (isInitialized && currentOrientation !== previousOrientation) {
-      setPreviousOrientation(currentOrientation);
-      
-      // Re-arrange all pages with images to apply new orientation
-      if (pages.length > 0) {
-        setPages((currentPages) => {
-          // Process each page asynchronously
-          currentPages.forEach(async (page) => {
-            if (page.images.length === 0) return;
-            
-            try {
-              const { width: previewWidth, height: previewHeight } = getPreviewDimensions(settings);
-              const rearranged = await arrangeImages(
-                page.images,
-                previewWidth,
-                previewHeight,
-                settings
-              );
-              
-              setPages((p) =>
-                p.map((pg) =>
-                  pg.id === page.id ? { ...pg, images: rearranged } : pg
-                )
-              );
-            } catch (error) {
-              // Failed to re-arrange page
-            }
-          });
-          
-          return currentPages;
-        });
+
+    if (!isInitialized || currentOrientation === previousOrientation) return;
+
+    setPreviousOrientation(currentOrientation);
+    if (pages.length === 0) return;
+
+    const { width: previewWidth, height: previewHeight } = getPreviewDimensions(settings);
+
+    Promise.all(
+      pages
+        .filter((page) => page.images.length > 0)
+        .map((page) =>
+          arrangeImages(page.images, previewWidth, previewHeight, settings)
+            .then((rearranged) => ({ id: page.id, images: rearranged }))
+            .catch(() => null),
+        ),
+    ).then((results) => {
+      const updates = new Map(results.filter(Boolean).map((r) => [r.id, r.images]));
+      if (updates.size > 0) {
+        setPages((prev) => prev.map((pg) => (updates.has(pg.id) ? { ...pg, images: updates.get(pg.id) } : pg)));
       }
-    }
-  }, [settings?.orientation, previousOrientation, isInitialized, pages.length, pages]);
+    });
+  }, [settings?.orientation, previousOrientation, isInitialized, pages.length]);
 
   /**
    * Detect the current layout structure from positioned images
@@ -437,15 +411,9 @@ export const useImageManagement = (settings = null) => {
             return;
           }
 
-          // Remove selected images from available images (in reverse order to maintain indices)
-          const sortedIndices = selectedImages.sort((a, b) => b - a);
-          setAvailableImages((prev) => {
-            let newAvailable = [...prev];
-            sortedIndices.forEach(index => {
-              newAvailable.splice(index, 1);
-            });
-            return newAvailable;
-          });
+          // Remove selected images from available images by id
+          const idsToRemove = new Set(batchImages.map((img) => img.id));
+          setAvailableImages((prev) => prev.filter((img) => !idsToRemove.has(img.id)));
 
           // Add batch to target page
           setPages((prev) => {
@@ -601,47 +569,33 @@ export const useImageManagement = (settings = null) => {
     );
   }, []);
 
-  const enableAllImageBorders = useCallback(async (enable) => {
-    setPages((prev) =>
-      prev.map((page) => ({ ...page, enablePageBorder: enable }))
-    );
-
-    // Recalculate positions for all pages with images while preserving layout
-    if (pages.length > 0) {
-      pages.forEach(async (page) => {
-        if (page.images.length === 0) return;
-        
-        try {
-          const { width: previewWidth, height: previewHeight } = getPreviewDimensions(settings);
-          
-          const modifiedSettings = enable ? settings : {
-            ...settings,
-            pageBorderWidth: 0,
-            pictureBorderWidth: 0,
-          };
-          
-          // Use the page data with the new border state
-          const pageData = { ...page, enablePageBorder: enable };
-          
-          // Recalculate positions while preserving rowIndex and colIndex
-          const recalculated = recalculatePositionsPreservingLayout(
-            page.images,
-            previewWidth,
-            previewHeight,
-            modifiedSettings,
-            pageData
-          );
-          
-          setPages((p) =>
-            p.map((pg) =>
-              pg.id === page.id ? { ...pg, images: recalculated, enablePageBorder: enable } : pg
-            )
-          );
-        } catch (error) {
-
-        }
-      });
+  const enableAllImageBorders = useCallback((enable) => {
+    if (pages.length === 0) {
+      setPages((prev) => prev.map((page) => ({ ...page, enablePageBorder: enable })));
+      return;
     }
+
+    const { width: previewWidth, height: previewHeight } = getPreviewDimensions(settings);
+    const modifiedSettings = enable ? settings : { ...settings, pageBorderWidth: 0, pictureBorderWidth: 0 };
+
+    const updatedPages = pages.map((page) => {
+      if (page.images.length === 0) return { ...page, enablePageBorder: enable };
+      try {
+        const pageData = { ...page, enablePageBorder: enable };
+        const recalculated = recalculatePositionsPreservingLayout(
+          page.images,
+          previewWidth,
+          previewHeight,
+          modifiedSettings,
+          pageData,
+        );
+        return { ...page, images: recalculated, enablePageBorder: enable };
+      } catch {
+        return { ...page, enablePageBorder: enable };
+      }
+    });
+
+    setPages(updatedPages);
   }, [pages, settings]);
 
   const togglePageBorder = useCallback(async (pageId) => {
@@ -1098,19 +1052,9 @@ export const useImageManagement = (settings = null) => {
       return;
     }
 
-    // Get the indices of images to remove from available images
-    const indicesToRemove = selectedImageData.map(imageData => 
-      availableImages.findIndex(img => img.id === imageData.id)
-    ).filter(index => index !== -1).sort((a, b) => b - a); // Sort in reverse order
-
-    // Remove images from available images
-    setAvailableImages((prev) => {
-      let newAvailable = [...prev];
-      indicesToRemove.forEach(index => {
-        newAvailable.splice(index, 1);
-      });
-      return newAvailable;
-    });
+    // Remove images from available images by id
+    const idsToRemove = new Set(selectedImageData.map((img) => img.id));
+    setAvailableImages((prev) => prev.filter((img) => !idsToRemove.has(img.id)));
 
     // Add images to target page
     setPages((prev) => {
@@ -1128,7 +1072,7 @@ export const useImageManagement = (settings = null) => {
     });
 
     toast.success(`Added ${selectedImageData.length} images to page`);
-  }, [availableImages, pages, settings, preserveManualLayout]);
+  }, [pages, settings, preserveManualLayout]);
 
   const autoArrangeImagesToPages = useCallback(async () => {
     if (availableImages.length === 0) return;
