@@ -4,15 +4,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Custom animation delays for loading spinner */
-.animation-delay-75 {
-  animation-delay: 75ms;
-}
-
-.animation-delay-200 {
-  animation-delay: 200ms;
-}
-
-.animation-delay-400 {
-  animation-delay: 400ms;
+/* The app column is narrower than the viewport, so the page itself carries the theme background. */
+body {
+  @apply bg-white dark:bg-gray-900;
 }

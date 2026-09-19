@@ -45,122 +45,19 @@ export const COLOR_PALETTE = [
   { name: "White", color: "#FFFFFF" },
 ];
 
-export const PAGE_SIZES = {
-  a4: { width: 297, height: 210, name: "A4" },
-  a3: { width: 420, height: 297, name: "A3" },
-  letter: { width: 279, height: 216, name: "Letter" },
-  legal: { width: 356, height: 216, name: "Legal" },
-};
-
-export const ORIENTATIONS = {
-  LANDSCAPE: "landscape",
-  PORTRAIT: "portrait",
-};
-
 export const ORIENTATION_LABELS = {
-  [ORIENTATIONS.LANDSCAPE]: "Landscape",
-  [ORIENTATIONS.PORTRAIT]: "Portrait",
-};
-
-export const PAGE_SIZE_LABELS = {
-  a4: "A4",
-  a3: "A3", 
-  letter: "Letter",
-  legal: "Legal",
-};
-
-export const DESIGN_STYLES = {
-  FULL_COVER: "full_cover",
-};
-
-export const DESIGN_STYLE_LABELS = {
-  [DESIGN_STYLES.FULL_COVER]: "Full Cover",
-};
-
-export const DESIGN_STYLE_DESCRIPTIONS = {
-  [DESIGN_STYLES.FULL_COVER]: "Images cover the entire page without gaps",
+  landscape: "Landscape",
+  portrait: "Portrait",
 };
 
 export const DEFAULT_SETTINGS = {
   pageSize: "a4",
   orientation: "landscape",
-  designStyle: DESIGN_STYLES.FULL_COVER,
-  pageMargin: 20,
-  imageGap: 10,
   imageQuality: 0.9,
-  maxImagesPerRow: 4,
-  maxNumberOfRows: 4,
   maxNumberOfPages: 4,
   imagesPerPage: 10,
-  _fullCoverLayoutType: "hardcoded", // Use hardcoded layouts for full cover mode
-  pictureBorderWidth: 0, // Border width in mm for borders around individual pictures (0 = no border)
-  fullCoverBorderColor: "#FFFFFF", // Border color for full cover images (deprecated - use per-page imageBorderColor)
-  pageBorderWidth: 0, // Page border width in mm - creates a frame around entire page content (full cover mode only)
+  pictureBorderWidth: 0, // mm gap between pictures on a page
+  pageBorderWidth: 0, // mm frame on the enabled sides of a page
 };
 
-export const PREVIEW_SCALE = 0.8;
-
-export const getHardcodedLayoutsKey = (pageSize) => {
-  const mapping = {
-    'a4': 'A4',
-    'a3': 'A3', 
-    'letter': 'Letter',
-    'legal': 'Legal'
-  };
-  return mapping[pageSize] || 'A4';
-};
-
-export const getPreviewDimensions = (settings) => {
-  const pageSize = PAGE_SIZES[settings?.pageSize || "a4"];
-  const isLandscape = settings?.orientation !== "portrait";
-
-  let width, height;
-  if (isLandscape) {
-    width = pageSize.width;
-    height = pageSize.height;
-  } else {
-    width = pageSize.height;
-    height = pageSize.width;
-  }
-
-  const previewWidth = 600 * PREVIEW_SCALE;
-  const previewHeight = (height / width) * previewWidth;
-
-  return { width: previewWidth, height: previewHeight };
-};
-
-/**
- * Converts page border width from mm to preview pixels
- * @param {Object} settings - The current settings object
- * @param {boolean} borderEnabled - Whether border is enabled for this page (optional, defaults to true)
- * @returns {number} The border width in preview pixels
- */
-export const getPreviewBorderWidth = (settings, borderEnabled = true) => {
-  if (!settings || settings.designStyle !== DESIGN_STYLES.FULL_COVER || !borderEnabled) {
-    return 0;
-  }
-  
-  const borderWidthMm = settings.pageBorderWidth || 0;
-  if (borderWidthMm <= 0) {
-    return 0;
-  }
-
-  const pageSize = PAGE_SIZES[settings.pageSize || "a4"];
-  const isLandscape = settings.orientation !== "portrait";
-  const pageSizeWidth = isLandscape ? pageSize.width : pageSize.height;
-  
-  const previewDimensions = getPreviewDimensions(settings);
-  const mmToPreviewPx = previewDimensions.width / pageSizeWidth;
-  
-  const borderWidthPx = borderWidthMm * mmToPreviewPx;
-  
-  return borderWidthPx;
-};
-
-export const SUPPORTED_FORMATS = [
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-];
+export const SUPPORTED_FORMATS = ["image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];

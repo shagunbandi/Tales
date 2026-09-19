@@ -119,8 +119,3 @@ Desktop.ini
 auto-save-list
 tramp
 .\#*
-
-# Capacitor
-ios/App/App/public
-android/app/src/main/assets/public
-capacitor.config.json

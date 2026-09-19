@@ -26,39 +26,24 @@ npm run format:check
 
 # Preview production build
 npm run preview
+
+# Unit tests (Vitest, single run)
+npm test
+
+# Unit tests in watch mode
+npm run test:watch
 ```
+
+`just` recipes wrap the same commands plus the Docker workflow.
 
 ## Key Architecture
 
-### Core State Management
+Positions are **derived, never stored**. A page holds `images` (order), `layoutId`, border flags and `color`; each image holds a resolution-independent `crop` ({ zoom, x, y }).
 
-- **useImageManagement hook** (`src/hooks/useImageManagement.js`): Central state management for images, pages, and PDF generation
-- **Settings system**: Centralized in `src/constants.js` with validation in `App.jsx`
-
-### Layout System
-
-The app supports two design styles:
-
-- **Classic**: Traditional layout with gaps and margins
-- **Full Cover**: Images cover entire page without gaps
-
-Layout logic is split across:
-
-- `src/utils/layoutUtils.js`: Main layout coordination and classic layout
-- `src/utils/fullCoverLayoutUtils.js`: Full cover layout implementation
-- `src/utils/autoArrangeUtils.js`: Auto-arrangement algorithms
-
-### Image Processing Pipeline
-
-1. File upload and processing (`src/utils/imageUtils.js`)
-2. Layout calculation and arrangement (utils/layout\*.js)
-3. PDF generation (`src/utils/pdfUtils.js`) using jsPDF
-
-### Component Structure
-
-- **Tab-based navigation**: Upload → Design Style → Settings → Design
-- **Drag & drop system**: Uses @dnd-kit for moving images between pages and available images
-- **Real-time preview**: Shows page layouts with background colors before PDF generation
+- `src/layout/`: pure geometry. `pageSize.js` (mm sizes), `templates.js` (layouts by image count, validated by tests), `layouts.js` (orientation + fallback grid), `geometry.js` (`getImageRects` → mm rects, the single source of truth), `crop.js` (CSS crop + matching source rect for the PDF)
+- `src/state/`: `albumReducer.js` (pure, tested), `useAlbum.js` (stable actions), `useAlbumIO.js` (uploads, PDF, project files), `usePersistence.js` (IndexedDB restore/autosave)
+- `src/components/page/PageCanvas.jsx`: renders a page for the preview, layout picker and album view; the PDF (`src/utils/pdfUtils.js`) uses the same rects
+- Audit of known issues: `docs/audit/README.md`
 
 ## Technical Stack
 
@@ -66,21 +51,15 @@ Layout logic is split across:
 - **Tailwind CSS 4** for styling
 - **Flowbite React** for UI components
 - **jsPDF** for PDF generation
-- **@dnd-kit** for drag and drop functionality
-- **CropperJS** for image cropping in full cover mode
-
-## Key Files to Understand
-
-- `src/App.jsx`: Main component with tab navigation and settings validation
-- `src/constants.js`: All configuration constants including color palette and default settings
-- `src/hooks/useImageManagement.js`: Core business logic and state management
-- `src/utils/pdfUtils.js`: PDF generation with support for both layout styles
-- `src/utils/layoutUtils.js`: Multi-row image arrangement with area optimization
+- **@dnd-kit/core** for drag and drop functionality
+- **jszip** + **file-saver** for project export/import
+- **Vitest** for unit tests, **ESLint** (flat config) over `.js`/`.jsx`
 
 ## Development Notes
 
-- Uses Node.js 24.4.1 (specified in engines)
-- Supports TypeScript but components are primarily JSX
+- Node 22+ (`engines`); the Docker image builds on Node 24
+- Plain JavaScript/JSX — there is no TypeScript setup and no `tsc` in the build
+- ESLint cannot detect a named import that the module does not export; `vite build` warns about it, so run a build before trusting a refactor
 - Dark mode support via Flowbite React
 - All image processing happens client-side in browser memory
-- PDF generation converts preview dimensions to mm for accurate printing
+- Layout geometry is in mm; the preview renders it as CSS percentages and the PDF uses it directly

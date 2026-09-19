@@ -1,139 +1,65 @@
-import React, { useState, useEffect } from "react";
-import {
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { useRef, useState } from "react";
+import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { Toaster } from "react-hot-toast";
-import { useImageManagement } from "./hooks/useImageManagement";
+import { DarkThemeToggle } from "flowbite-react";
 import { DEFAULT_SETTINGS } from "./constants";
+import { useAlbum } from "./state/useAlbum.js";
+import { useAlbumIO } from "./state/useAlbumIO.js";
+import { usePersistence } from "./state/usePersistence.js";
 import DesignTab from "./components/DesignTab";
 import AppHeader from "./components/AppHeader";
 import LoadingOverlay from "./components/LoadingOverlay";
-import { DarkThemeToggle } from "flowbite-react";
-import { loadAppState } from "./utils/storageUtils";
+
+const TOAST_OPTIONS = {
+  duration: 4000,
+  style: {
+    background: "#363636",
+    color: "#fff",
+    padding: "12px",
+    borderRadius: "8px",
+    fontSize: "14px",
+    maxWidth: "350px",
+  },
+  success: { style: { background: "#22c55e", color: "#fff" }, iconTheme: { primary: "#fff", secondary: "#22c55e" } },
+  error: { style: { background: "#ef4444", color: "#fff" }, iconTheme: { primary: "#fff", secondary: "#ef4444" } },
+};
 
 function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
-  const fileInputRef = React.useRef(null);
+  const album = useAlbum(settings);
+  const io = useAlbumIO(album, settings, setSettings);
+  const isRestoring = usePersistence({ ...album, settings }, { hydrate: album.actions.hydrate, setSettings });
+  const fileInputRef = useRef(null);
+  const [dragging, setDragging] = useState(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
-  // Load settings from storage on app initialization
-  useEffect(() => {
-    const loadStoredSettings = async () => {
-      try {
-        const storedState = await loadAppState();
-        if (storedState && storedState.settings) {
-        setSettings({ ...DEFAULT_SETTINGS, ...storedState.settings });
-      }
-      // Small delay to ensure loading indicator is visible
-      await new Promise(resolve => setTimeout(resolve, 100));
-    } catch (error) {
-      // Failed to load stored settings
-    } finally {
-        setIsLoadingSettings(false);
-      }
-    };
+  const dragIds = (drag) => drag.getDragIds?.(drag.image) ?? [drag.image.id];
 
-    loadStoredSettings();
-  }, []);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-  );
-
-  const {
-    pages,
-    availableImages,
-    isProcessing,
-    isLoadingFromStorage,
-    totalImages,
-    handleFiles,
-    handleDragEnd,
-    addPage,
-    addPageBetween,
-    removePage,
-    changePageColor,
-    changeImageBorderColor,
-    togglePageBorder,
-    toggleTopPageBorder,
-    toggleRightPageBorder,
-    toggleBottomPageBorder,
-    toggleLeftPageBorder,
-    toggleCenterSpineBorder,
-    disableCenterSpineBorder,
-    enableAllPageBorders,
-    disableAllPageBorders,
-    setAllPageColors,
-    enableAllImageBorders,
-    removeAvailableImage,
-    addSelectedToPage,
-    autoArrangeImagesToPages,
-    moveImageBack,
-    moveAllImagesBack,
-    autoArrangePage,
-    randomizePage,
-    selectLayout,
-    updateImagePosition,
-    moveImageToPreviousPage,
-    moveImageToNextPage,
-    swapImagesInPage,
-    handleGeneratePDF,
-    clearCurrentWork,
-    handleExportProject,
-    handleLoadProject,
-    handleMergeProject,
-    isPageProcessing,
-  } = useImageManagement(settings);
-
-  const addMoreImages = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-      fileInputRef.current.click();
-    }
+  const handleDragStart = ({ active }) => {
+    const drag = active.data.current;
+    if (drag?.sourceId === "available-images") setDragging({ image: drag.image, count: dragIds(drag).length });
   };
 
-  const handleSettingsChange = async (newSettings) => {
-    setSettings(newSettings);
-    // Note: Auto re-arrangement of pages is handled by useEffect in useImageManagement hook
+  const handleDragEnd = ({ active, over }) => {
+    setDragging(null);
+    const drag = active.data.current;
+    if (drag?.sourceId !== "available-images" || over?.data.current?.type !== "page") return;
+    album.actions.addImagesToPage(over.id, dragIds(drag));
   };
 
-  const handleFileInputChange = async (event) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length > 0) {
-      await handleFiles(files);
-    }
+  const openFilePicker = () => {
+    fileInputRef.current.value = "";
+    fileInputRef.current.click();
   };
-
-  const handleLoadProjectWithSettings = async (file) => {
-    await handleLoadProject(file, (loadedSettings) => {
-      setSettings(loadedSettings);
-    });
-  };
-
-  const handleMergeProjectKeepSettings = async (file) => {
-    await handleMergeProject(file);
-  };
-
-  // Show loading overlay while app is initializing
-  const isAppLoading = isLoadingSettings || isLoadingFromStorage;
 
   return (
-    <div
-      className="mx-auto min-h-screen max-w-4xl dark:bg-gray-900"
-      data-testid="app-root"
-    >
+    <div className="relative mx-auto min-h-screen max-w-4xl bg-white dark:bg-gray-900" data-testid="app-root">
       <input
         ref={fileInputRef}
         type="file"
         multiple
         accept="image/*"
-        onChange={handleFileInputChange}
+        onChange={(e) => e.target.files.length && io.addFiles(Array.from(e.target.files))}
         className="hidden"
         data-testid="global-file-input"
       />
@@ -142,96 +68,42 @@ function App() {
       </div>
       <AppHeader />
 
-      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+      <DndContext
+        sensors={sensors}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setDragging(null)}
+      >
         <div data-testid="design-tab">
           <DesignTab
-            pages={pages}
-            availableImages={availableImages}
-            totalImages={totalImages}
-            isProcessing={isProcessing}
-            onAddPage={addPage}
-            onAddPageBetween={addPageBetween}
-            onRemovePage={removePage}
-            onChangePageColor={changePageColor}
-            onChangeImageBorderColor={changeImageBorderColor}
-            onTogglePageBorder={togglePageBorder}
-            onToggleTopPageBorder={toggleTopPageBorder}
-            onToggleRightPageBorder={toggleRightPageBorder}
-            onToggleBottomPageBorder={toggleBottomPageBorder}
-            onToggleLeftPageBorder={toggleLeftPageBorder}
-            onToggleCenterSpineBorder={toggleCenterSpineBorder}
-            onDisableCenterSpineBorder={disableCenterSpineBorder}
-            onEnableAllPageBorders={enableAllPageBorders}
-            onDisableAllPageBorders={disableAllPageBorders}
-            onSetAllPageColors={setAllPageColors}
-            onEnableAllImageBorders={enableAllImageBorders}
-            onRemoveAvailableImage={removeAvailableImage}
-            onAddMoreImages={addMoreImages}
-            onGeneratePDF={handleGeneratePDF}
-            onAutoArrange={autoArrangeImagesToPages}
-            onMoveImageBack={moveImageBack}
-            onMoveAllImagesBack={moveAllImagesBack}
-            onAutoArrangePage={autoArrangePage}
-            onRandomizePage={randomizePage}
-            onSelectLayout={selectLayout}
-            onUpdateImagePosition={updateImagePosition}
-            onMoveImageToPreviousPage={moveImageToPreviousPage}
-            onMoveImageToNextPage={moveImageToNextPage}
-            onSwapImagesInPage={swapImagesInPage}
+            album={album}
+            io={io}
             settings={settings}
-            onSettingsChange={handleSettingsChange}
-            isPageProcessing={isPageProcessing}
-            onAddSelectedToPage={addSelectedToPage}
-            onExportProject={handleExportProject}
-            onLoadProject={handleLoadProjectWithSettings}
-            onMergeProject={handleMergeProjectKeepSettings}
-            onClearAll={clearCurrentWork}
+            onSettingsChange={setSettings}
+            onAddMoreImages={openFilePicker}
           />
         </div>
+
+        {/* Rendered outside the sidebar so the scroll container can't clip the dragged thumbnail. */}
+        <DragOverlay dropAnimation={null}>
+          {dragging && (
+            <div
+              className="relative h-24 w-24 overflow-hidden rounded-lg shadow-2xl ring-2 ring-blue-400"
+              data-testid="drag-overlay"
+            >
+              <img src={dragging.image.src} alt="" className="h-full w-full object-cover" />
+              {dragging.count > 1 && (
+                <span className="absolute top-1 left-1 flex h-6 w-6 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">
+                  {dragging.count}
+                </span>
+              )}
+            </div>
+          )}
+        </DragOverlay>
       </DndContext>
 
-      <div data-testid="toast-container">
-        <Toaster
-          position="bottom-right"
-          toastOptions={{
-            duration: 4000,
-            dismissible: true,
-            style: {
-              background: "#363636",
-              color: "#fff",
-              padding: "12px",
-              borderRadius: "8px",
-              fontSize: "14px",
-              maxWidth: "350px",
-            },
-            success: {
-              style: {
-                background: "#22c55e",
-                color: "#fff",
-              },
-              iconTheme: {
-                primary: "#fff",
-                secondary: "#22c55e",
-              },
-            },
-            error: {
-              style: {
-                background: "#ef4444",
-                color: "#fff",
-              },
-              iconTheme: {
-                primary: "#fff",
-                secondary: "#ef4444",
-              },
-            },
-          }}
-        />
-      </div>
-
-      {/* Loading overlay */}
-      {isAppLoading && (
-        <LoadingOverlay message="Restoring your work..." />
-      )}
+      <Toaster position="bottom-right" toastOptions={TOAST_OPTIONS} />
+      {isRestoring && <LoadingOverlay message="Restoring your work..." />}
     </div>
   );
 }
