@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "flowbite-react";
-import { HiColorSwatch } from "react-icons/hi";
+import { HiColorSwatch, HiTemplate } from "react-icons/hi";
 import ColorPalette from "../common/ColorPalette.jsx";
 
 const EnableDisable = ({ label, onSet, disabled }) => (
@@ -24,7 +24,7 @@ const EnableDisable = ({ label, onSet, disabled }) => (
 );
 
 // Actions that apply to every page at once.
-export default function BulkActions({ pages, actions, settings, isProcessing }) {
+export default function BulkActions({ pages, actions, settings, isProcessing, onFitLayouts }) {
   const [showColors, setShowColors] = useState(false);
   if (pages.length === 0) return null;
 
@@ -51,6 +51,11 @@ export default function BulkActions({ pages, actions, settings, isProcessing }) 
       >
         <HiColorSwatch className="mr-1.5 h-3.5 w-3.5" />
         Set Color for All Pages
+      </Button>
+
+      <Button onClick={onFitLayouts} size="xs" color="light" disabled={isProcessing} className="w-full">
+        <HiTemplate className="mr-1.5 h-3.5 w-3.5" />
+        Fit layouts to photos
       </Button>
 
       {settings?.pictureBorderWidth > 0 && (

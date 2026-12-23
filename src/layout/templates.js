@@ -1,8 +1,19 @@
 // Landscape layout templates keyed by image count. Names use landscape wording;
 // layouts.js flips the grid and the wording together for portrait pages.
-// cells[i] = [row, col, rowSpan, colSpan] for image i. Every template must tile its grid exactly (see layout.test.js).
+// cells[i] = [row, col, rowSpan, colSpan] for image i. A template tiles its grid exactly unless it is marked
+// `open`, which leaves page colour showing so photos need not be cut (see layout.test.js).
 export const TEMPLATES = {
-  1: [{ id: "1-fullpage", name: "Full Page", rows: 1, cols: 1, cells: [[0, 0, 1, 1]] }],
+  1: [
+    { id: "1-fullpage", name: "Full Page", rows: 1, cols: 1, cells: [[0, 0, 1, 1]] },
+    {
+      id: "1-band",
+      name: "Band",
+      open: true,
+      rows: 1,
+      cols: 4,
+      cells: [[0, 1, 1, 2]],
+    },
+  ],
   2: [
     {
       id: "2-horizontal",
@@ -236,6 +247,53 @@ export const TEMPLATES = {
         [3, 1, 2, 1],
       ],
     },
+    {
+      id: "3-left-60",
+      name: "Large Left + 2 Small",
+      rows: 2,
+      cols: 5,
+      cells: [
+        [0, 0, 2, 3],
+        [0, 3, 1, 2],
+        [1, 3, 1, 2],
+      ],
+    },
+    {
+      id: "3-pyramid",
+      name: "Pyramid",
+      open: true,
+      rows: 4,
+      cols: 2,
+      cells: [
+        [0, 0, 2, 1],
+        [2, 0, 2, 1],
+        [1, 1, 2, 1],
+      ],
+    },
+    {
+      id: "3-hero-top-2",
+      name: "Hero + 2",
+      open: true,
+      rows: 2,
+      cols: 8,
+      cells: [
+        [0, 1, 2, 4],
+        [0, 5, 1, 2],
+        [1, 5, 1, 2],
+      ],
+    },
+    {
+      id: "3-tall-and-two-wide",
+      name: "Trio with Margins",
+      open: true,
+      rows: 2,
+      cols: 4,
+      cells: [
+        [0, 1, 1, 2],
+        [1, 1, 1, 1],
+        [1, 2, 1, 1],
+      ],
+    },
   ],
   4: [
     {
@@ -442,6 +500,43 @@ export const TEMPLATES = {
         [2, 2, 1, 2],
       ],
     },
+    {
+      id: "4-hero-top-3",
+      name: "Hero + 3",
+      open: true,
+      rows: 3,
+      cols: 12,
+      cells: [
+        [0, 2, 3, 6],
+        [0, 8, 1, 2],
+        [1, 8, 1, 2],
+        [2, 8, 1, 2],
+      ],
+    },
+    {
+      id: "4-two-wide-two-small",
+      name: "2 Wide + 2 Small",
+      rows: 2,
+      cols: 3,
+      cells: [
+        [0, 0, 2, 1],
+        [0, 1, 2, 1],
+        [0, 2, 1, 1],
+        [1, 2, 1, 1],
+      ],
+    },
+    {
+      id: "4-hero-mixed",
+      name: "Hero + Mixed",
+      rows: 2,
+      cols: 4,
+      cells: [
+        [0, 0, 2, 2],
+        [0, 2, 1, 2],
+        [1, 2, 1, 1],
+        [1, 3, 1, 1],
+      ],
+    },
   ],
   5: [
     {
@@ -585,6 +680,61 @@ export const TEMPLATES = {
         [0, 2, 1, 1],
         [0, 3, 1, 1],
         [1, 0, 1, 4],
+      ],
+    },
+    {
+      id: "5-hero-top-4",
+      name: "Hero + 4",
+      open: true,
+      rows: 4,
+      cols: 8,
+      cells: [
+        [0, 1, 4, 4],
+        [0, 5, 1, 2],
+        [1, 5, 1, 2],
+        [2, 5, 1, 2],
+        [3, 5, 1, 2],
+      ],
+    },
+    {
+      id: "5-pair-and-three",
+      name: "Pair + 3",
+      open: true,
+      rows: 4,
+      cols: 4,
+      cells: [
+        [0, 0, 2, 2],
+        [2, 0, 2, 2],
+        [0, 2, 2, 1],
+        [2, 2, 2, 1],
+        [1, 3, 2, 1],
+      ],
+    },
+    {
+      id: "5-featured-wide-foot",
+      name: "Featured + Tall Side",
+      rows: 3,
+      cols: 3,
+      cells: [
+        [0, 0, 2, 2],
+        [2, 0, 1, 1],
+        [2, 1, 1, 1],
+        [0, 2, 1, 1],
+        [1, 2, 2, 1],
+      ],
+    },
+    {
+      id: "5-hero-two-tall-two-wide",
+      name: "Hero + 2 + 2",
+      open: true,
+      rows: 3,
+      cols: 12,
+      cells: [
+        [0, 1, 3, 6],
+        [0, 7, 1, 4],
+        [1, 7, 1, 4],
+        [2, 7, 1, 2],
+        [2, 9, 1, 2],
       ],
     },
   ],
@@ -907,6 +1057,21 @@ export const TEMPLATES = {
         [0, 4, 2, 2],
         [2, 4, 2, 2],
         [4, 4, 2, 2],
+      ],
+    },
+    {
+      id: "7-three-large",
+      name: "Three Large + 4",
+      rows: 4,
+      cols: 4,
+      cells: [
+        [0, 0, 2, 2],
+        [2, 0, 2, 2],
+        [0, 2, 2, 2],
+        [2, 2, 1, 1],
+        [3, 2, 1, 1],
+        [2, 3, 1, 1],
+        [3, 3, 1, 1],
       ],
     },
   ],

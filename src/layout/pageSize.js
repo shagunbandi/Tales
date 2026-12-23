@@ -4,6 +4,8 @@ export const PAGE_SIZES = {
   a3: { name: "A3", width: 420, height: 297 },
   letter: { name: "Letter", width: 279.4, height: 215.9 },
   legal: { name: "Legal", width: 355.6, height: 215.9 },
+  // Photo book page. Set to portrait it is 9 wide by 12 tall, so a two-page sheet is 18 × 12 in.
+  "12x9": { name: "12 × 9 in", width: 304.8, height: 228.6 },
 };
 
 export const isPortrait = (settings) => settings?.orientation === "portrait";

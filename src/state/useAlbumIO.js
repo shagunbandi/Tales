@@ -1,7 +1,8 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { processFiles } from "../utils/imageUtils.js";
+import { processFiles, decodeImage } from "../utils/imageUtils.js";
 import { generatePDF } from "../utils/pdfUtils.js";
+import { fitPage } from "../layout/fit.js";
 import { exportProject, loadProject } from "../utils/projectUtils.js";
 import { clearAppState } from "../utils/storageUtils.js";
 import { withProgressToast } from "../utils/progressToast.js";
@@ -60,6 +61,27 @@ export function useAlbumIO({ pages, pool, actions }, settings, setSettings) {
         actions.hydrate(project);
         if (project.settings) setSettings(normalizeSettings(project.settings));
         return "Project loaded";
+      }),
+
+    // Picks each page's layout and photo order to suit the current page shape.
+    fitLayouts: () =>
+      run("fit", async (report) => {
+        const total = pages.reduce((sum, page) => sum + page.images.length, 0);
+        const fits = {};
+        let current = 0;
+        // One decode at a time: each holds a full-size bitmap.
+        for (const page of pages) {
+          if (!page.images.length) continue;
+          const aspects = [];
+          for (const image of page.images) {
+            report({ current: current++, total, message: "Measuring photos..." });
+            const { naturalWidth, naturalHeight } = await decodeImage(image.src);
+            aspects.push(naturalWidth / naturalHeight);
+          }
+          fits[page.id] = fitPage(page, aspects, settings);
+        }
+        actions.fitLayouts(fits);
+        return `Fitted ${plural(Object.keys(fits).length, "page")}`;
       }),
 
     clearAll: async () => {

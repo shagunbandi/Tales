@@ -166,6 +166,15 @@ const reducers = {
   // patch: any of enablePageBorder / enable{Top,Right,Bottom,Left}PageBorder
   setBorders: (state, { pageId, patch }) => updatePage(state, pageId, (page) => ({ ...page, ...patch })),
 
+  // fits: { [pageId]: { layoutId, order } }, order listing current image positions in their new sequence.
+  fitLayouts: (state, { fits }) =>
+    updatePages(state, (page) => {
+      const fit = fits[page.id];
+      // The page may have changed while its photos were being measured.
+      if (!fit || fit.order.length !== page.images.length) return page;
+      return { ...page, layoutId: fit.layoutId, images: fit.order.map((i) => page.images[i]) };
+    }),
+
   setAllBorders: (state, { patch }) => updatePages(state, (page) => ({ ...page, ...patch })),
 
   // Spine = inner edge of each page in a spread: right edge of odd pages, left edge of even pages.

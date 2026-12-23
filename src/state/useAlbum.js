@@ -56,6 +56,7 @@ export function useAlbum(settings) {
       setAllPictureBorders: (enabled) => dispatch({ type: "setAllBorders", patch: { enablePageBorder: enabled } }),
       setAllPageBorders: (enabled) => dispatch({ type: "setAllBorders", patch: allSidesPatch(enabled) }),
       setSpineBorders: (enabled) => dispatch({ type: "setSpineBorders", enabled }),
+      fitLayouts: (fits) => dispatch({ type: "fitLayouts", fits }),
       autoArrange: () => dispatch({ type: "autoArrange", settings: latest.current.settings }),
     };
   }, []);

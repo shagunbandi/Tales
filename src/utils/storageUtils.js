@@ -9,6 +9,8 @@
 // touches no image data. In app state an image `src` is a data URL; it is converted
 // to a Blob on save and back on load, and nowhere else.
 
+import { migratePage, withPhotoSize } from "./legacyCrop.js";
+
 const DB_NAME = "TalesAppStorage";
 const DB_VERSION = 2;
 const STATE_STORE = "appState";
@@ -185,7 +187,13 @@ export async function loadAppState() {
   }
   if (record.schema !== SCHEMA) {
     storedIds = new Set(); // legacy record: its images are inline and get written on the next save
-    return fromRecord(record);
+    const state = fromRecord(record);
+    // Old autosaves kept each image's frame size but not always its photo size, which crops need.
+    state.pages = state.pages.map(migratePage);
+    for (const page of state.pages) {
+      for (const [i, image] of (page.images ?? []).entries()) page.images[i] = await withPhotoSize(image);
+    }
+    return state;
   }
 
   const ids = recordImageIds(record);

@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
+import { legacyFrames, migratePage, withPhotoSize } from "./legacyCrop.js";
 
 const PROJECT_VERSION = 2;
 const EXTENSIONS = { "image/png": "png", "image/gif": "gif", "image/webp": "webp" };
@@ -91,7 +92,14 @@ export async function loadProject(file, onProgress) {
   const meta = JSON.parse(await metaFile.async("string"));
   const legacy = meta.version !== PROJECT_VERSION;
   const toImage = legacy ? legacyImageMeta : (image) => image;
-  const pages = (meta.pages ?? []).map((page) => ({ ...page, images: (page.images ?? []).map(toImage) }));
+  let pages = (meta.pages ?? []).map((page) => ({ ...page, images: (page.images ?? []).map(toImage) }));
+  if (legacy) {
+    pages = pages.map((page) => {
+      const migrated = migratePage(page);
+      const frames = legacyFrames(migrated, meta.settings);
+      return { ...migrated, images: page.images.map((image, i) => ({ ...image, ...frames[i] })) };
+    });
+  }
   const pool = (legacy ? meta.availableImages : meta.pool)?.map(toImage) ?? [];
   const all = [...pages.flatMap((page) => page.images), ...pool];
 
@@ -105,11 +113,18 @@ export async function loadProject(file, onProgress) {
     return { ...image, src };
   };
 
+  const loadedPages = await Promise.all(
+    pages.map(async (page) => ({ ...page, images: await Promise.all(page.images.map(withSrc)) })),
+  );
+  if (legacy) {
+    for (const page of loadedPages) {
+      for (const [i, image] of page.images.entries()) page.images[i] = await withPhotoSize(image);
+    }
+  }
+
   return {
     settings: meta.settings ?? null,
-    pages: await Promise.all(
-      pages.map(async (page) => ({ ...page, images: await Promise.all(page.images.map(withSrc)) })),
-    ),
+    pages: loadedPages,
     pool: await Promise.all(pool.map(withSrc)),
   };
 }

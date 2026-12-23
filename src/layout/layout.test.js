@@ -5,7 +5,7 @@ import { getImageRects } from "./geometry.js";
 import { getPageSizeMm } from "./pageSize.js";
 import { getCropSourceRect } from "./crop.js";
 
-const tiles = ({ rows, cols, cells }) => {
+const tiles = ({ rows, cols, cells, open }) => {
   const seen = new Set();
   for (const [r, c, rs, cs] of cells)
     for (let i = r; i < r + rs; i++)
@@ -13,13 +13,13 @@ const tiles = ({ rows, cols, cells }) => {
         if (i >= rows || j >= cols || seen.has(`${i},${j}`)) return false;
         seen.add(`${i},${j}`);
       }
-  return seen.size === rows * cols;
+  return open ? seen.size < rows * cols : seen.size === rows * cols;
 };
 
 const page = (count, extra = {}) => ({ images: Array(count).fill({}), ...extra });
 
 describe("layouts", () => {
-  it("every template has one cell per image and tiles its grid", () => {
+  it("every template has one cell per image and tiles its grid, or is marked open", () => {
     for (const [count, layouts] of Object.entries(TEMPLATES))
       for (const l of layouts) {
         expect(l.cells.length, l.id).toBe(Number(count));

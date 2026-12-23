@@ -92,7 +92,13 @@ export default function DesignTab({ album, io, settings, onSettingsChange, onAdd
 
             <ProjectActions pages={pages} pool={pool} io={io} settings={settings} onSettingsChange={onSettingsChange} />
 
-            <BulkActions pages={pages} actions={actions} settings={settings} isProcessing={isProcessing} />
+            <BulkActions
+              pages={pages}
+              actions={actions}
+              settings={settings}
+              isProcessing={isProcessing}
+              onFitLayouts={io.fitLayouts}
+            />
 
             <div className="border-t border-gray-200 pt-4 dark:border-gray-700" />
 
